@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>boyYy — Valorant Overlay 1920×1080</title>
+<!--
+  OBS / TikTok LIVE Studio  →  Browser Source  →  Local file  →  overlay.html
+  Width 1920, Height 1080. Biarkan "Custom CSS" kosong.
+
+  Parameter URL (opsional):
+    ?w=5&l=2              skor Win / Loss
+    &name=boyYy           nama / handle (tanpa @)
+    &link=sociabuzz.com/boyyy
+    &tag=VALORANT // JETT MAIN
+    &hold=4.5             detik per teks tengah
+    &jett=0               sembunyikan Jett
+    &preview=1            background dummy untuk cek posisi
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Saira:ital,wdth,wght@1,100..125,600..900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --teal-hi:#1597A8;
+    --teal:#0C7184;
+    --teal-lo:#064656;
+    --glow:#7FF3FF;
+    --red:#FF4655;
+    --ink:#04252E;
+    --tech:"Saira","Bahnschrift","Arial Black",sans-serif;
+    --comic:"Bangers","Impact",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:transparent}
+  body{font-family:var(--tech);color:#fff;-webkit-font-smoothing:antialiased}
+  #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+
+  /* ───────────── BAR (top at y=840, 240px tall) ───────────── */
+  .bar{position:absolute;left:0;bottom:0;width:1920px;height:240px}
+  .bar-bg{
+    position:absolute;inset:0;overflow:hidden;
+    clip-path:polygon(0 48px,281px 52px,239px 4px,450px 45px,520px 24px,619px 48px,1584px 57px,1875px 11px,1920px 6px,1920px 240px,0 240px);
+    background:
+      radial-gradient(ellipse 60% 120% at 50% 0%,rgba(127,243,255,.28),transparent 70%),
+      linear-gradient(180deg,var(--teal-hi) 0%,var(--teal) 38%,var(--teal-lo) 100%);
+  }
+  .clouds{position:absolute;top:0;left:0;width:2600px;height:240px;will-change:transform}
+  .clouds.lite{opacity:.55;animation:drift 38s ease-in-out infinite alternate}
+  .clouds.dark{opacity:.85;animation:drift 52s ease-in-out infinite alternate-reverse}
+  @keyframes drift{from{transform:translateX(0)}to{transform:translateX(-640px)}}
+
+  .floor{position:absolute;inset:0;perspective:220px;perspective-origin:50% -30%}
+  .grid{
+    position:absolute;left:-60%;width:220%;bottom:-30px;height:420px;
+    transform-origin:50% 100%;transform:rotateX(66deg);
+    background-image:
+      linear-gradient(rgba(150,245,255,.9) 2px,transparent 2px),
+      linear-gradient(90deg,rgba(150,245,255,.9) 2px,transparent 2px);
+    background-size:72px 72px;
+    animation:floor 2.8s linear infinite;
+    -webkit-mask-image:linear-gradient(180deg,transparent 35%,#000 75%);
+            mask-image:linear-gradient(180deg,transparent 35%,#000 75%);
+    opacity:.5;
+  }
+  @keyframes floor{to{background-position:0 72px,0 0}}
+  #bokeh{position:absolute;inset:0;width:1920px;height:240px}
+
+  .sweep{
+    position:absolute;top:-20px;bottom:-20px;left:-30%;width:300px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent);
+    transform:skewX(-32deg);mix-blend-mode:screen;
+    animation:sweep 6s cubic-bezier(.55,0,.35,1) infinite;
+  }
+  @keyframes sweep{0%{left:-30%}30%{left:115%}100%{left:115%}}
+
+  .edge{position:absolute;left:0;top:0;width:1920px;height:240px;overflow:visible;pointer-events:none}
+  .edge path{fill:none;stroke-linejoin:miter;stroke-miterlimit:10}
+  .edge .haze{stroke:var(--glow);stroke-width:34;opacity:.32;filter:url(#b16)}
+  .edge .bloom{stroke:var(--glow);stroke-width:12;opacity:.9;filter:url(#b5)}
+  .edge .core{stroke:#fff;stroke-width:5}
+  .edge .run{stroke:#fff;stroke-width:9;stroke-linecap:round;stroke-dasharray:180 2600;stroke-dashoffset:180;filter:url(#b5);animation:run 6s cubic-bezier(.55,0,.35,1) infinite}
+  @keyframes run{0%{stroke-dashoffset:180}30%{stroke-dashoffset:-2300}100%{stroke-dashoffset:-2300}}
+
+  /* ───────────── LEFT: W/L + ID ───────────── */
+  .left{position:absolute;left:34px;top:62px;bottom:0;display:flex;align-items:center;gap:26px}
+  .wl{display:grid;grid-template-columns:auto auto;gap:10px 10px;align-items:center}
+  .wl .k{
+    font:400 60px/1 var(--comic);color:#fff;width:40px;text-align:center;
+    -webkit-text-stroke:4px #000;paint-order:stroke fill;transform:rotate(-3deg);
+  }
+  .wl .box{
+    width:104px;height:58px;background:#fff;display:flex;align-items:center;justify-content:center;
+    clip-path:polygon(2% 9%,48% 0,98% 4%,100% 52%,97% 95%,52% 100%,3% 93%,0 48%);
+    filter:drop-shadow(0 3px 0 rgba(0,0,0,.35));
+  }
+  .wl .v{font:italic 900 40px/1 var(--tech);font-stretch:110%;color:var(--ink);font-variant-numeric:tabular-nums}
+  .wl .loss .v{color:#B3202C}
+  .wl .v.bump{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes bump{0%{transform:scale(1.5)}100%{transform:none}}
+
+  .id{display:flex;flex-direction:column;gap:4px;padding-left:24px;border-left:3px solid rgba(255,255,255,.85);
+      filter:drop-shadow(0 0 6px rgba(127,243,255,.35))}
+  .id .handle{font:italic 900 36px/1 var(--tech);font-stretch:118%;white-space:nowrap;text-shadow:0 3px 0 rgba(3,40,50,.55)}
+  .id .link{font:italic 700 17px/1.2 var(--tech);font-stretch:112%;color:#D8FBFF;white-space:nowrap;text-shadow:0 2px 0 rgba(3,40,50,.5)}
+  .id .wr{display:flex;align-items:center;gap:8px;margin-top:4px;font:italic 800 14px/1 var(--tech);font-stretch:112%;letter-spacing:.06em;color:#D8FBFF}
+  .id .wr span{background:#fff;color:var(--ink);padding:3px 8px 2px;transform:skewX(-12deg)}
+  .id .live{display:inline-flex;align-items:center;gap:6px;font:italic 800 13px/1 var(--tech);font-stretch:112%;letter-spacing:.08em}
+  .id .live::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:blink 1.4s steps(2) infinite}
+  @keyframes blink{50%{opacity:.25}}
+
+  /* ───────────── CENTER: kinetic text ───────────── */
+  .center{position:absolute;left:600px;width:840px;top:60px;bottom:0}
+  .slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:26px;opacity:0;pointer-events:none}
+  .slide.on {animation:popIn .65s cubic-bezier(.2,1.25,.35,1) forwards}
+  .slide.off{animation:popOut .38s cubic-bezier(.6,0,.9,.4) forwards}
+  @keyframes popIn{
+    0%{opacity:0;transform:scale(.55) translateY(12px);filter:blur(8px)}
+    60%{opacity:1;filter:blur(0)}
+    100%{opacity:1;transform:none;filter:blur(0)}
+  }
+  @keyframes popOut{
+    0%{opacity:1;transform:none;filter:blur(0)}
+    100%{opacity:0;transform:scale(1.18);filter:blur(8px)}
+  }
+  .lines{display:flex;flex-direction:column;align-items:center;text-align:center}
+  .big{
+    font:italic 900 60px/.98 var(--tech);font-stretch:125%;text-transform:uppercase;white-space:nowrap;letter-spacing:.005em;
+    color:#fff;text-shadow:0 4px 0 rgba(3,40,50,.55),0 0 22px rgba(160,245,255,.55);
+  }
+  .big.name{font-size:88px;text-transform:none}
+  .tag{margin-top:15px;font:italic 800 20px/1 var(--tech);font-stretch:118%;letter-spacing:.12em;color:var(--ink);background:#fff;padding:6px 14px 5px;transform:skewX(-12deg)}
+
+  .tap{width:74px;height:100px;flex:none;overflow:visible;filter:drop-shadow(0 0 6px rgba(160,245,255,.6))}
+  .tap .phone{fill:none;stroke:#fff;stroke-width:4}
+  .tap .ripple{fill:none;stroke:#fff;stroke-width:2.5;transform-origin:50px 62px;animation:ripple 1s ease-out infinite}
+  .tap .hand{fill:#fff;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;animation:tap 1s ease-in-out infinite}
+  @keyframes tap{0%,100%{transform:translate(4px,10px)}40%{transform:translate(0,0)}55%{transform:translate(0,1px)}}
+  @keyframes ripple{0%,35%{opacity:0;transform:scale(.4)}45%{opacity:1}100%{opacity:0;transform:scale(2.4)}}
+
+  .dots{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px}
+  .dots i{width:22px;height:5px;background:rgba(255,255,255,.3);transform:skewX(-30deg);transition:background .3s,width .3s}
+  .dots i.on{background:#fff;width:40px;box-shadow:0 0 8px var(--glow)}
+
+  /* ───────────── RIGHT: Jett ───────────── */
+  .jett{position:absolute;right:0;bottom:0;width:540px;height:510px;overflow:hidden;transform:scaleX(-1);pointer-events:none}
+  .jett .float{position:absolute;inset:0;animation:hover 4.6s ease-in-out infinite}
+  .jett img{position:absolute;width:1040px;left:-360px;top:-92px;
+    filter:drop-shadow(0 0 2px rgba(255,255,255,.7)) drop-shadow(0 0 16px rgba(127,243,255,.55))}
+  @keyframes hover{0%,100%{transform:translateY(4px)}50%{transform:translateY(-6px)}}
+  .jett-tint{ /* blends the lower body into the bar like the reference */
+    position:absolute;right:0;bottom:0;width:600px;height:150px;pointer-events:none;
+    background:linear-gradient(180deg,transparent,rgba(12,113,132,.55) 60%,rgba(6,70,86,.85));
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 25%);mask-image:linear-gradient(90deg,transparent,#000 25%);
+  }
+  .no-jett .jett,.no-jett .jett-tint{display:none}
+
+  /* ───────────── PREVIEW BACKDROP ───────────── */
+  .preview-bg{display:none;position:absolute;inset:0;background:radial-gradient(ellipse at 60% 40%,#4a5a63 0%,#2a3338 45%,#151a1d 100%)}
+  body.preview .preview-bg{display:block}
+  .pv{position:absolute;border:1px dashed rgba(255,255,255,.35);font:500 12px/1 Consolas,monospace;color:rgba(255,255,255,.55);padding:8px;letter-spacing:.1em}
+  .pv.map{left:24px;top:24px;width:300px;height:300px}
+  .pv.top{left:760px;top:12px;width:400px;height:64px;text-align:center}
+  .pv.feed{right:24px;top:90px;width:380px;height:150px;text-align:right}
+  .pv.xh{left:950px;top:530px;width:20px;height:20px;border:none}
+  .pv.xh::before,.pv.xh::after{content:"";position:absolute;background:#7fff9a}
+  .pv.xh::before{left:9px;top:0;width:2px;height:20px}
+  .pv.xh::after{top:9px;left:0;height:2px;width:20px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="preview-bg">
+    <div class="pv map">MINIMAP</div>
+    <div class="pv top">ROUND SCORE / TIMER</div>
+    <div class="pv feed">KILLFEED</div>
+    <div class="pv xh"></div>
+  </div>
+
+  <div class="bar">
+    <div class="bar-bg">
+      <svg class="clouds dark" viewBox="0 0 2600 240" preserveAspectRatio="none" aria-hidden="true">
+        <filter id="cDark" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.0035 0.014" numOctaves="4" seed="11"/>
+          <feColorMatrix values="0 0 0 0 0.01  0 0 0 0 0.16  0 0 0 0 0.2  0 0 0 2.6 -1.35"/>
+        </filter>
+        <rect width="2600" height="240" filter="url(#cDark)"/>
+      </svg>
+      <svg class="clouds lite" viewBox="0 0 2600 240" preserveAspectRatio="none" aria-hidden="true">
+        <filter id="cLite" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.005 0.02" numOctaves="4" seed="4"/>
+          <feColorMatrix values="0 0 0 0 0.55  0 0 0 0 0.95  0 0 0 0 1  0 0 0 2.2 -1.15"/>
+        </filter>
+        <rect width="2600" height="240" filter="url(#cLite)"/>
+      </svg>
+      <div class="floor"><div class="grid"></div></div>
+      <canvas id="bokeh" width="1920" height="240"></canvas>
+      <div class="sweep"></div>
+    </div>
+
+    <svg class="edge" viewBox="0 0 1920 240" aria-hidden="true">
+      <defs>
+        <filter id="b16" x="-5%" y="-100%" width="110%" height="300%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="b5"  x="-5%" y="-100%" width="110%" height="300%"><feGaussianBlur stdDeviation="4"/></filter>
+      </defs>
+      <path class="haze"  d="M-10 48 L281 52 L239 4 L450 45 L520 24 L619 48 L1584 57 L1875 11 L1930 5"/>
+      <path class="bloom" d="M-10 48 L281 52 L239 4 L450 45 L520 24 L619 48 L1584 57 L1875 11 L1930 5"/>
+      <path class="core"  d="M-10 48 L281 52 L239 4 L450 45 L520 24 L619 48 L1584 57 L1875 11 L1930 5"/>
+      <path class="run"   d="M-10 48 L281 52 L239 4 L450 45 L520 24 L619 48 L1584 57 L1875 11 L1930 5"/>
+    </svg>
+
+    <section class="left">
+      <div class="wl">
+        <span class="k">W</span><div class="box win"><span class="v" id="w">0</span></div>
+        <span class="k">L</span><div class="box loss"><span class="v" id="l">0</span></div>
+      </div>
+      <div class="id">
+        <span class="live">LIVE</span>
+        <div class="handle" id="handle">@boyYy</div>
+        <div class="link" id="link">sociabuzz.com/radityabyw_</div>
+        <div class="wr">WINRATE <span id="wr">—</span></div>
+      </div>
+    </section>
+
+    <section class="center">
+      <div class="slide">
+        <div class="lines">
+          <div class="big name" id="heroName">boyYy</div>
+          <div class="tag" id="heroTag">VALORANT STREAM</div>
+        </div>
+      </div>
+      <div class="slide">
+        <div class="lines"><div class="big">WELCOME TO</div><div class="big">MY STREAM</div></div>
+      </div>
+      <div class="slide">
+        <div class="lines"><div class="big">JANGAN LUPA</div><div class="big">TAP TAP LAYAR</div></div>
+        <svg class="tap" viewBox="0 0 100 130" aria-hidden="true">
+          <rect class="phone" x="16" y="4" width="64" height="112" rx="9"/>
+          <circle class="ripple" cx="50" cy="62" r="7"/>
+          <path class="hand" d="M45 66 q0-6 5-6 q5 0 5 6 v18 l10 2 q9 2 9 11 v13 q0 9-9 11 h-18 q-7 0-11-7 l-9-16 q-3-6 2-8 q4-2 7 2 l9 10 z"/>
+        </svg>
+      </div>
+      <div class="slide">
+        <div class="lines"><div class="big">LINK DONATE</div><div class="big">SOCIABUZZ DI BIO</div></div>
+      </div>
+      <div class="slide">
+        <div class="lines"><div class="big">ENJOY GUYS</div></div>
+      </div>
+      <div class="dots" id="dots"></div>
+    </section>
+  </div>
+
+  <div class="jett">
+    <div class="float">
+      <img id="jettImg" src="assets/jett-fullportrait.png" alt=""
+          onerror="if(!this.dataset.f){this.dataset.f=1;this.src='https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png'}else{document.body.classList.add('no-jett')}">
+    </div>
+  </div>
+  <div class="jett-tint"></div>
+</div>
+
+<script>
+(() => {
+  const q = new URLSearchParams(location.search);
+  const num = (v, d) => { const n = parseInt(v, 10); return Number.isFinite(n) && n >= 0 ? n : d; };
+  const cfg = {
+    w:    num(q.get('w'), 0),
+    l:    num(q.get('l'), 0),
+    name: (q.get('name') || 'boyYy').replace(/^@/, ''),
+    link: q.get('link') || 'sociabuzz.com/radityabyw_',
+    tag:  q.get('tag')  || 'VALORANT STREAM',
+    hold: Math.max(2, parseFloat(q.get('hold')) || 4.5),
+  };
+  if (q.get('jett') === '0') document.body.classList.add('no-jett');
+  if (q.has('preview')) document.body.classList.add('preview');
+
+  const $ = id => document.getElementById(id);
+  $('w').textContent = cfg.w;
+  $('l').textContent = cfg.l;
+  $('handle').textContent = '@' + cfg.name;
+  $('heroName').textContent = cfg.name;
+  $('heroTag').textContent = cfg.tag;
+  $('link').textContent = cfg.link;
+  const total = cfg.w + cfg.l;
+  $('wr').textContent = total ? Math.round(cfg.w / total * 100) + '%' : '—';
+
+  /* fit 1920×1080 to any window (OBS = 1:1) */
+  const stage = $('stage');
+  const fit = () => {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`;
+  };
+  addEventListener('resize', fit); fit();
+
+  /* kinetic loop */
+  const slides = [...document.querySelectorAll('.slide')];
+  const dots = slides.map(() => $('dots').appendChild(document.createElement('i')));
+  slides.forEach(s => s.addEventListener('animationend', e => {
+    if (e.target === s && s.classList.contains('off')) s.classList.remove('off');
+  }));
+  const replay = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  let i = 0;
+  const show = (n, prev) => {
+    if (prev != null) { slides[prev].classList.remove('on'); slides[prev].classList.add('off'); dots[prev].classList.remove('on'); }
+    slides[n].classList.remove('off'); replay(slides[n], 'on'); dots[n].classList.add('on');
+  };
+  show(0);
+  setInterval(() => { const p = i; i = (i + 1) % slides.length; show(i, p); }, cfg.hold * 1000);
+
+  /* glowing bokeh specks drifting up-left */
+  const cv = $('bokeh'), cx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const mk = (fresh) => ({
+    x: rnd(0, W), y: fresh ? H + rnd(0, 40) : rnd(40, H),
+    r: Math.random() < .8 ? rnd(1, 3) : rnd(4, 7),
+    vx: rnd(-.5, -.1), vy: rnd(-.45, -.12), ph: rnd(0, 6.28), sp: rnd(.02, .05),
+  });
+  const ps = Array.from({ length: 70 }, () => mk(false));
+  let last = performance.now();
+  const tick = (t) => {
+    const dt = Math.min(3, (t - last) / 16.67); last = t;
+    cx.clearRect(0, 0, W, H);
+    for (const p of ps) {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.ph += p.sp * dt;
+      if (p.y < 30 || p.x < -10) Object.assign(p, mk(true));
+      const a = (.35 + .45 * Math.sin(p.ph) ** 2) * (p.r > 3 ? .45 : 1);
+      const g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.6);
+      g.addColorStop(0, `rgba(210,255,255,${a})`);
+      g.addColorStop(.35, `rgba(127,243,255,${a * .7})`);
+      g.addColorStop(1, 'rgba(127,243,255,0)');
+      cx.fillStyle = g;
+      cx.beginPath(); cx.arc(p.x, p.y, p.r * 2.6, 0, 6.283); cx.fill();
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

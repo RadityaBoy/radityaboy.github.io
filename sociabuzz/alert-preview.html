@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Preview — SociaBuzz Alert</title>
+<link rel="stylesheet" href="alert.css">
+<style>
+  body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 60% 40%,#4a5a63,#151a1d);font-family:Consolas,monospace}
+  .ctl{position:fixed;left:16px;bottom:16px;display:flex;gap:8px}
+  .ctl button{background:#020C14;color:#56E1FF;border:1px solid #56E1FF;padding:8px 12px;font:700 12px Consolas,monospace;letter-spacing:.15em;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="host"></div>
+<div class="ctl">
+  <button onclick="fire(0)">REPLAY</button>
+  <button onclick="fire(1)">PESAN PANJANG</button>
+  <button onclick="fire(2)">TANPA PESAN</button>
+</div>
+<!-- copy of alert.html with sample values (keep in sync manually) -->
+<template id="tpl">
+<div class="alert sb-wrap">
+  <div class="sb-card">
+    <div class="sb-edge"></div>
+    <div class="sb-body">
+      <div class="sb-head">
+        <span class="sb-tag">DONASI MASUK!</span>
+        <span class="sb-id">@BOYYY</span>
+      </div>
+      <div class="sb-main">
+        <img class="media sb-media" src="{media}" alt="" onerror="this.style.display='none'">
+        <div class="template sb-text">
+          <div class="sb-amount">{amount}</div>
+          <div class="sb-from"><span>{from_text}</span> {supporter}</div>
+        </div>
+      </div>
+      <div class="message sb-msg">{message}</div>
+    </div>
+  </div>
+</div>
+</template>
+<script>
+  const samples = [
+    {supporter:'Rizky_07', amount:'Rp25.000', message:'gas bang, ace pake jett ult!', media:''},
+    {supporter:'NamaPanjangBangetDonatur', amount:'Rp150.000', message:'Bang tadi clutch 1v4 di Ascent gila sih, lanjut ranked sampe immortal ya. Semangat terus streamnya!', media:''},
+    {supporter:'anon', amount:'Rp10.000', message:'', media:''},
+  ];
+  function fire(n){
+    const s = samples[n];
+    const esc = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    let h = document.getElementById('tpl').innerHTML;
+    s.from_text = 'dari';
+    for (const k in s) h = h.split('{'+k+'}').join(esc(s[k]));
+    h = h.replace(/>\s+</g,'><'); // so :empty works like SociaBuzz output
+    document.getElementById('host').innerHTML = h;
+  }
+  fire(0);
+</script>
+</body>
+</html>
